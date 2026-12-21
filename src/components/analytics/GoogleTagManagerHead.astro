@@ -1,0 +1,25 @@
+---
+import { GTM_CONTAINER_ID } from "../../utils/analytics";
+
+// Keep dev sessions out of analytics; production builds get the exact snippet.
+const enabled = import.meta.env.PROD;
+---
+
+{
+	enabled && (
+		<>
+			<!-- Google Tag Manager -->
+			<script
+				is:inline
+				async
+				src={`https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`}
+			/>
+			<script is:inline>
+				window.dataLayer = window.dataLayer || [];
+				function gtag(){dataLayer.push(arguments);}
+				gtag('js', new Date());
+			</script>
+			<!-- End Google Tag Manager -->
+		</>
+	)
+}

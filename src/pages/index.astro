@@ -4,6 +4,8 @@
 import PortfolioShowcase from "../components/PortfolioShowcase.astro";
 import FloatingActions from "../components/FloatingActions.astro";
 import SiteFooter from "../components/SiteFooter.astro";
+import GoogleTagManagerHead from "../components/analytics/GoogleTagManagerHead.astro";
+import GoogleTagManagerNoScript from "../components/analytics/GoogleTagManagerNoScript.astro";
 const nav = [
 	{ label: "Home", href: "#top", active: true },
 	{ label: "About", href: "#about" },
@@ -109,6 +111,7 @@ const services = [
 <!doctype html>
 <html lang="en">
 	<head>
+		<GoogleTagManagerHead />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>Fursa Media — Think Strategically. Create Differently.</title>
@@ -125,6 +128,7 @@ const services = [
 		/>
 	</head>
 	<body id="top">
+		<GoogleTagManagerNoScript />
 		<header class="hdr">
 			<div class="hdr__inner">
 				<a class="hdr__logo" href="#top" aria-label="Fursa Media">

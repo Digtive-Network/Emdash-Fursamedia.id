@@ -3,6 +3,8 @@ import { EmDashHead, EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import GoogleTagManagerHead from "../components/analytics/GoogleTagManagerHead.astro";
+import GoogleTagManagerNoScript from "../components/analytics/GoogleTagManagerNoScript.astro";
 import "../styles/landing.css";
 
 interface Props {
@@ -25,6 +27,7 @@ const pageCtx = createPublicPageContext({
 <!doctype html>
 <html lang="id">
 	<head>
+		<GoogleTagManagerHead />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -38,6 +41,7 @@ const pageCtx = createPublicPageContext({
 		/>
 	</head>
 	<body>
+		<GoogleTagManagerNoScript />
 		<EmDashBodyStart page={pageCtx} />
 
 		<a class="skip-link" href="#main">Lewati ke konten</a>
