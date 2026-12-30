@@ -123,7 +123,7 @@ const services = [
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Permanent+Marker&display=swap"
 			rel="stylesheet"
 		/>
 	</head>
@@ -267,13 +267,13 @@ const services = [
 						<figure class="about__media">
 							<div class="about__stage">
 								<img
-									class="about__base"
-									src="/assets/about-base.webp"
-									alt="Fursa Media creative team at work"
-									width="920"
-									height="781"
-									loading="lazy"
-								/>
+								class="about__base"
+								src="/assets/about-base-team.webp?v=4"
+								alt="Fursa Media creative team at work"
+								width="937"
+								height="768"
+								loading="lazy"
+							/>
 								<img class="about__float about__float--badge-creative" src="/assets/about-float-badge-creative.webp" alt="" width="181" height="65" loading="lazy" />
 								<img class="about__float about__float--badge-data" src="/assets/about-float-badge-data.webp" alt="" width="173" height="66" loading="lazy" />
 								<img class="about__float about__float--badge-digital" src="/assets/about-float-badge-digital.webp" alt="" width="165" height="67" loading="lazy" />
@@ -445,7 +445,13 @@ const services = [
 					</div>
 					<div class="cta__copy">
 						<h2 class="cta__title">
-							Let's discuss<br />your <span class="cta__chip">Project.</span>
+							Let's discuss<br />your <span class="cta__chip-wrap"><span class="cta__chip">Project.</span><span class="cta__hint" aria-hidden="true">
+								<span class="cta__hint-text">its dragable</span>
+								<svg class="cta__hint-arrow" viewBox="0 0 60 60" aria-hidden="true">
+									<path pathLength="100" d="M52 32C46 48 28 54 6 54" />
+									<path pathLength="100" d="M6 54l14-9M6 54l14 9" />
+								</svg>
+							</span></span>
 						</h2>
 						<p class="cta__text">
 							Bold creative direction meets measurable growth crafted to turn attention into real results.
@@ -476,6 +482,7 @@ const services = [
 			const chip = document.querySelector<HTMLElement>(".cta__chip");
 			const cta = document.querySelector<HTMLElement>(".cta");
 			if (chip && cta) {
+				const ROT = -4 * (Math.PI / 180);
 				let dx = 0;
 				let dy = 0;
 				let startX = 0;
@@ -485,6 +492,50 @@ const services = [
 
 				const apply = () => {
 					chip.style.transform = `rotate(-4deg) translate(${dx}px, ${dy + 10}px)`;
+				};
+
+				/* keep the chip inside the CTA band; while dragging, also keep it in the visible screen */
+				const clampChip = (nx: number, ny: number, keepInView: boolean) => {
+					dx = nx;
+					dy = ny;
+					apply();
+					for (let i = 0; i < 3; i += 1) {
+						const box = cta.getBoundingClientRect();
+						const rect = chip.getBoundingClientRect();
+						const margin = 8;
+						let left = box.left + margin;
+						let right = box.right - margin;
+						let top = box.top + margin;
+						let bottom = box.bottom - margin;
+						if (keepInView) {
+							// intersect with the visible screen only when the CTA still overlaps it
+							const vLeft = margin;
+							const vRight = window.innerWidth - margin;
+							const vTop = margin;
+							const vBottom = window.innerHeight - margin;
+							if (Math.min(box.right, vRight) > Math.max(box.left, vLeft)) {
+								left = Math.max(box.left, vLeft);
+								right = Math.min(box.right, vRight);
+							}
+							if (Math.min(box.bottom, vBottom) > Math.max(box.top, vTop)) {
+								top = Math.max(box.top, vTop);
+								bottom = Math.min(box.bottom, vBottom);
+							}
+						}
+						let ax = 0;
+						let ay = 0;
+						if (rect.left < left) ax += left - rect.left;
+						if (rect.right > right) ax -= rect.right - right;
+						if (rect.top < top) ay += top - rect.top;
+						if (rect.bottom > bottom) ay -= rect.bottom - bottom;
+						if (!ax && !ay) break;
+						// translate runs after the -4deg rotate, so undo the rotation for the correction
+						const cos = Math.cos(-ROT);
+						const sin = Math.sin(-ROT);
+						dx += ax * cos - ay * sin;
+						dy += ax * sin + ay * cos;
+						apply();
+					}
 				};
 
 				chip.addEventListener("pointerdown", (e) => {
@@ -500,18 +551,20 @@ const services = [
 
 				chip.addEventListener("pointermove", (e) => {
 					if (!chip.hasPointerCapture(e.pointerId)) return;
-					let nx = originX + (e.clientX - startX);
-					let ny = originY + (e.clientY - startY);
-					const box = cta.getBoundingClientRect();
-					const rect = chip.getBoundingClientRect();
-					// keep the chip inside the CTA band
-					if (rect.left < box.left) nx += box.left - rect.left;
-					if (rect.right > box.right) nx -= rect.right - box.right;
-					if (rect.top < box.top) ny += box.top - rect.top;
-					if (rect.bottom > box.bottom) ny -= rect.bottom - box.bottom;
-					dx = nx;
-					dy = ny;
-					apply();
+					clampChip(originX + (e.clientX - startX), originY + (e.clientY - startY), true);
+				});
+
+				const hint = document.querySelector<HTMLElement>(".cta__hint");
+				const hintText = document.querySelector<HTMLElement>(".cta__hint-text");
+				const markDragged = () => {
+					if (!hint || hint.classList.contains("is-dragged")) return;
+					hint.classList.add("is-dragged");
+					if (hintText) hintText.textContent = "See, I told you?";
+				};
+
+				chip.addEventListener("pointermove", (e) => {
+					if (!chip.hasPointerCapture(e.pointerId)) return;
+					if (e.clientX !== startX || e.clientY !== startY) markDragged();
 				});
 
 				const end = (e: PointerEvent) => {
@@ -523,6 +576,7 @@ const services = [
 
 				chip.addEventListener("pointerup", end);
 				chip.addEventListener("pointercancel", end);
+				window.addEventListener("resize", () => clampChip(dx, dy, false));
 			}
 
 			/* mouse parallax on the CTA band before the footer */
@@ -1192,6 +1246,7 @@ const services = [
 				height: auto;
 			}
 
+
 			/* only the labels, icons, and dots float; people and ribbons stay still */
 			.about__float {
 				position: absolute;
@@ -1663,7 +1718,8 @@ const services = [
 				position: relative;
 				padding-top: clamp(60px, 5vw, 100px);
 				padding-bottom: clamp(60px, 6vw, 100px);
-				overflow: hidden;
+				/* let the floating rings and balls show fully instead of being clipped */
+				overflow: visible;
 			}
 
 			/* blob + floating shapes sit on one stage that matches the old bg1.png box */
@@ -1842,6 +1898,106 @@ const services = [
 				margin-top: 30px;
 			}
 
+			.cta__chip-wrap {
+				position: relative;
+				display: inline-block;
+			}
+
+			/* marker scribble above-right of the draggable chip, arrow curls down-left into it */
+			.cta__hint {
+				position: absolute;
+				left: calc(100% + 14px);
+				top: 0;
+				display: block;
+				width: max-content;
+				white-space: nowrap;
+				font-family: "Permanent Marker", "Comic Sans MS", "Chalkboard SE", cursive;
+				font-size: clamp(17px, 1.65vw, 25px);
+				font-weight: 400;
+				line-height: 1.05;
+				letter-spacing: 0;
+				color: #ffd84d;
+				text-shadow: 0 0 1.5px #08286e, 0 0 1.5px #08286e, 0 1px 3px rgba(0, 20, 70, 0.6);
+				pointer-events: none;
+				overflow: visible;
+			}
+
+			.cta__hint-text {
+				display: inline-block;
+				rotate: -5deg;
+				clip-path: inset(0 100% 0 0);
+				animation: cta-hint-write 0.55s steps(9) 1.35s forwards;
+			}
+
+			.cta__hint-arrow {
+				position: absolute;
+				left: -10px;
+				top: 0;
+				width: 60px;
+				height: 60px;
+				overflow: visible;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 3.2;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+			}
+
+			.cta__hint-arrow path {
+				stroke-dasharray: 100;
+				stroke-dashoffset: 100;
+				opacity: 0;
+				animation: cta-hint-draw 0.7s cubic-bezier(0.5, 0, 0.3, 1) 1.2s both;
+			}
+
+			@keyframes cta-hint-write {
+				to {
+					clip-path: inset(0 0 0 0);
+				}
+			}
+
+			@keyframes cta-hint-draw {
+				0% {
+					opacity: 0;
+					stroke-dashoffset: 100;
+				}
+
+				2% {
+					opacity: 1;
+				}
+
+				100% {
+					opacity: 1;
+					stroke-dashoffset: 0;
+				}
+			}
+
+			/* once the chip has moved, the arrow rubs out and the note fades */
+			.cta__hint.is-dragged {
+				transition: opacity 0.5s 1.6s;
+				opacity: 0;
+			}
+
+			.cta__hint.is-dragged .cta__hint-arrow path {
+				animation: none;
+				transition: stroke-dashoffset 0.3s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.1s 0.3s;
+				stroke-dashoffset: 100;
+				opacity: 0;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.cta__hint-text {
+					animation: none;
+					clip-path: none;
+				}
+
+				.cta__hint-arrow path {
+					animation: none;
+					stroke-dashoffset: 0;
+					opacity: 1;
+				}
+			}
+
 			/* ---------- responsive ---------- */
 			@media (max-width: 1200px) {
 				:root {
@@ -1974,7 +2130,9 @@ const services = [
 					border: 2px solid #ff9013;
 				}
 
+				/* room under the chip for the note on phones */
 				.cta__text {
+					margin-top: 62px;
 					margin-inline: auto;
 					color: var(--ink);
 				}
@@ -1983,6 +2141,32 @@ const services = [
 					background: var(--blue);
 					color: #fff;
 					justify-content: center;
+				}
+
+				/* phones: note sits under the chip's right end, arrow curls up into it */
+				.cta__hint {
+					left: auto;
+					right: 50px;
+					top: calc(100% + 26px);
+					color: var(--blue);
+					font-size: clamp(16px, 4.9vw, 21px);
+					text-shadow: none;
+				}
+
+				.cta__hint-arrow {
+					left: auto;
+					right: 67px;
+					top: -28px;
+					rotate: 38deg;
+					width: 40px;
+					height: 40px;
+				}
+
+				.cta__hint-text {
+					rotate: -4deg;
+					position: absolute;
+					right: -46px;
+					top: -16px;
 				}
 
 				.cta__person {
@@ -1997,17 +2181,24 @@ const services = [
 					border-bottom: 1px solid var(--clients-line);
 				}
 
+				/* mobile: taller hero shows the video above the copy, full-bleed backdrop stays */
 				.hero {
-					padding-top: 108px;
+					padding-top: clamp(260px, 54vh, 460px);
 					padding-bottom: 48px;
+				}
+
+				/* the video itself covers 90% of the hero height */
+				.hero__bg {
+					height: 90%;
 				}
 
 				.hero__veil {
 					background: linear-gradient(
 						180deg,
-						rgba(246, 252, 255, 0.92) 0%,
-						rgba(246, 252, 255, 0.78) 65%,
-						rgba(246, 252, 255, 0.35) 100%
+						rgba(246, 252, 255, 0.1) 0%,
+						rgba(246, 252, 255, 0.18) 28%,
+						rgba(246, 252, 255, 0.9) 48%,
+						rgba(246, 252, 255, 0.94) 100%
 					);
 				}
 
@@ -2053,6 +2244,11 @@ const services = [
 				.hero__copy {
 					max-width: 100%;
 					padding-top: 0;
+					text-align: center;
+				}
+
+				.hero__copy .eyebrow {
+					justify-content: center;
 				}
 
 				.hero__title {
